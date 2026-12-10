@@ -1,70 +1,77 @@
-# LASTLINK Shield v4 — Hardware & PCB Design Documentation
+# LASTLINK Shield v4.1 — Hardware & PCB Design Documentation
 
-This document records the hardware architecture, schematic changes, pinout mappings, bill of materials (BOM), custom KiCad landing-zone libraries, and verification status for the **LASTLINK Centered All-THT Shield** (`hardware/kicad/LASTLINK'.kicad_sch` and `hardware/kicad/LASTLINK'.kicad_pcb`).
+This document records the final routed hardware design, power safeguards, BOM, pinout mappings, RF/grounding implementation, and verification results for **LASTLINK Shield v4.1** (`hardware/kicad/LASTLINK'.kicad_sch` and `hardware/kicad/LASTLINK'.kicad_pcb`).
 
 For enclosure dimensions, Onshape sketch coordinates, and 3D CAD sync, see [`MECHANICAL_SPEC.md`](./MECHANICAL_SPEC.md).  
 For firmware architecture, mesh protocol, and software pin usage, see [`LASTLINK.md`](./LASTLINK.md).
 
 ---
 
-## 1. Shield Architecture Overview
+## 1. Power Architecture & Electrical Safeguards (`P0`)
 
-The PCB is a **double-sided, lab-friendly all-through-hole handheld shield** (`82.0 × 134.0 mm`, `1.60 mm` FR-4, 2-layer) with centered front UI, edge-mounted `12×12 mm` buttons, a dedicated pin-free LiPo bay on the back, and female `PinSocket` daughter-module mounting:
+```text
+[103450 LiPo] ──► [J1: Keyed JST-PH 2.0mm]
+                         │
+                         ▼
+              [U3: TP4056 + DW01A] ──(USB-C Charge Only)
+                         │
+                    OUT+ (/VBAT_RAW)
+                         │
+                         ▼
+               [SW4: SPDT Slide Switch] ──► /VBAT_SW
+                         │
+                         ├──► [R1/R2 100k Divider + C3] ──► ESP32 GPIO 34 (BAT_ADC)
+                         ├──► [BZ1 (+) → Q1 (BC547) + R5 (1k) ← GPIO 13]
+                         ▼
+              [U4: 5V Boost Daughter Module] ──► [D2: 1N5819 Schottky] ──► U1 (5V/VIN)
+                         │
+                         ▼
+         [U1 3V3 LDO] ──► [C1: 220µF + C2: 100nF near U2] ──► U2 (Ra-02) + J3 (OLED) + J4 (GPS6MV2)
+```
 
-| Side | Subsystem | Components | Placement & Mechanical Notes |
-| :--- | :--- | :--- | :--- |
-| **Front (`F.Cu`)** | Status LED | `D1` (`5 mm` THT LED) | Top-middle centered above the OLED (`GPIO 33`) |
-| **Front (`F.Cu`)** | Display | `J3` (0.96" I2C OLED `1×04` female header) | Centered horizontally (`27 × 27 mm` landing box; 3D socket aligned to pins) |
-| **Front (`F.Cu`)** | GPS Antenna | `ANT_GPS1` (`26 × 26 mm` ceramic patch landing box) | Centered below OLED; coax routes from `J4` on Back (zero pins inside) |
-| **Front (`F.Cu`)** | Audio | `BZ1` (Passive Buzzer) | Centered below GPS patch (`90°`/`270°` vertical orientation) |
-| **Front (`F.Cu`)** | Edge Buttons | `SW2` (`SELECT`) & `SW3` (`NEXT`), `SW1` (`SOS`) | `12×12 mm` THT buttons: `SELECT`/`NEXT` vertical on left edge; `SOS` on right edge |
-| **Top Edge** | LoRa Antenna | `ANT1` (`2 × Ø2.0 mm` NPTH tie-down holes) | Straps coax helical spring antenna pointing straight up in copper-free keep-out |
-| **Back (`B.Cu`)** | Microcontroller | `U1` (38-pin ESP32-DevKitC / NodeMCU-32S) | Bottom-right (`2×19` female sockets, `25.4 mm` spacing); USB at bottom edge |
-| **Back (`B.Cu`)** | Charger Daughter | `U3` (TP4056 USB-C w/ DW01A Protection) | Bottom-left (`2 × 1×02` female headers at `OUT+/B+` & `B-/OUT-` + 2 front `IN+/IN-` support sockets); USB-C at bottom edge |
-| **Back (`B.Cu`)** | LiPo Battery Bay | `BAT_BAY1` (`34 × 50 mm` pin-free zone) | Middle-left (`103450` 1800–2000 mAh pouch space, zero pins inside) |
-| **Back (`B.Cu`)** | LoRa Radio | `U2` (Ai-Thinker Ra-02 / SX1278 breakout) | Upper-center/left (`2×8` female sockets, `22.86 mm` spacing); IPEX facing top |
-| **Back (`B.Cu`)** | GNSS Receiver | `J4` (u-blox NEO-6M `GPS6MV2` `1×04` header) | Middle-right (`26 × 36 mm` landing box, `VCC / RX / TX / GND`) |
-| **Back (`B.Cu`)** | Battery & Passives | `J1` (`2.54 mm` 2-pin), `C1` (`220 µF`), `C2`/`C3` (`100 nF`), `R1`/`R2`/`R4` | All lab THT electrolytic, ceramic disc, and 1/4 W axial resistors |
-| **All Layers** | Mounting | `H1`–`H4` (`4 × M2.5`, `Ø2.70 mm` drill) | Corner mounting holes tied to `GND` |
-
-### RF Keep-Out Zones (`F.Cu` & `B.Cu` `rule_area`)
-1. **ESP32 DevKit Antenna:** `Board BL X = 51.00..69.00 mm`, `Y = 48.00..55.50 mm` (no copper pour).
-2. **LoRa Spring Antenna Anchor (`ANT1`):** `Board BL X = 9.00..23.00 mm`, `Y = 126.50..133.50 mm` (no copper pour).
-
----
-
-## 2. Key Hardware Fixes & Lab Component Updates
-
-1. **OLED & Module 3D Pin Alignment Fixed:** Corrected `PinSocket_1x04` 3D model rotation (`-90°`) in `OLED_096_I2C_1x04` and `GPS6MV2_Module_1x04`, and `PinSocket_1x02` (`-90°`) + `1×01` alignment pins in `TP4056_USBC_Module`, so 3D socket pins align directly with PCB drill pads.
-2. **TP4056 Female-Header Daughter Mount (`U3`):** Mounted via two `1×02` female `PinSocket` headers at `OUT+/B+` and `B-/OUT-` plus two unpowered mechanical `1×01` support sockets at the front `IN+/IN-` corners flanking the USB-C port. `OUT+` feeds `U1` Pin 19 (`5V`/`VIN`). *(Note: Without a boost stage, `U1`'s AMS1117 3.3 V LDO drops ~1.1 V, limiting battery runtime above ~4.0 V unless a low-dropout 3.3 V regulator or boost stage is added.)*
-3. **GPS Pinout Corrected (`J4` `GPS6MV2`):** Matches the physical module header **`VCC | RX | TX | GND`** (`GPIO 27 TX2 → RX`, `GPIO 26 RX2 ← TX`).
-4. **100% Through-Hole Lab Components:**
-   - `SW1`–`SW3`: `Button_Switch_THT:SW_PUSH-12mm` (`12×12 mm` THT tactile buttons).
-   - `D1`: `LED_THT:LED_D5.0mm` (`5 mm` THT LED, cathode fixed to `GND`).
-   - `R1`, `R2`, `R4`: `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` (`1/4 W` axial).
-   - `C1`: `Capacitor_THT:CP_Radial_D8.0mm_P3.50mm` (`220 µF` electrolytic); `C2`, `C3`: `Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm` (`100 nF` ceramic disc).
-   - `J1`: `PinHeader_1x02_P2.54mm_Vertical` (`2.54 mm` 2-pin header for LiPo / 3.7 V battery leads).
+* **LDO Brownout Elimination (`U4`):** A `5 V` boost daughter module (`LASTLINK_Custom:Boost_5V_Module`) steps `/VBAT_SW` (`3.0–4.2 V`) up to `5.0 V` before feeding `U1` Pin 19 (`5V`/`VIN`), preventing AMS1117 brownouts during LoRa `+20 dBm` + Wi-Fi TX bursts.
+* **USB Back-Feed Isolation (`D2`):** A `1N5819` Schottky diode in series between `U4` `VOUT+` and `U1` `5V` prevents `U1`'s USB `5 V` from driving current backward into `U4`/`U3` during firmware flashing.
+* **External Power Switch (`SW4`):** Edge-mounted right-angle `SS-12D00G3` SPDT switch isolates `/VBAT_RAW` from `/VBAT_SW` (so neither `U4` nor the `R1/R2` divider draws current when switched off).
+* **Reverse-Polarity Protection (`J1`):** Keyed `JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical` header replaces the unkeyed `2.54 mm` header.
 
 ---
 
-## 3. Complete Bill of Materials (24 Footprints)
+## 2. Mechanical & RF Layout Improvements (`P1` / `P2` / `P3`)
+
+* **Zero Front/Back Header Collisions:** `U2` (`Ra-02`) sits on the upper-left Back (`B.Cu`), completely clear of the centered `J3` OLED (`27 × 27 mm`) box on `F.Cu`.
+* **Flush Bottom USB-C (`U3`):** `U3` (`TP4056_USBC_Module`) is shifted north so its front `1×01` alignment sockets sit cleanly inside `Edge.Cuts` with the USB-C port flush at the bottom wall.
+* **LED & Buzzer Clearances:** `D1` (`5 mm` LED) sits `8.0 mm` north above `J3`; `BZ1` (`Ø12 mm` buzzer) sits west of `U1` (`>= 7.0 mm` clear of `U1` pins) and is driven low-side from `/VBAT_SW` via `Q1` (`BC547`) + `R5` (`1 kΩ`) on `GPIO 13`.
+* **Decoupling & Antenna Rules:**
+  * `C1` (`220 µF` electrolytic) and `C2` (`100 nF` ceramic) sit directly below `U2` Pin 3 (`+3V3`) & `GND`; `C3` (`100 nF` ceramic) sits adjacent to `U1` Pin 5 (`IO34`).
+  * `ANT1` (`LoRa_Spring_Ant_Mount`) is shifted east (`16.0 mm` from `H1`; use a nylon M2.5 standoff at `H1`).
+  * Both `rule_area` keep-out zones (`ESP32 ANT` and `LoRa ANT1`) block copper pours, tracks, and vias on `F.Cu` and `B.Cu`.
+  * `F.Cu` and `B.Cu` `GND` copper pours + `22` stitching vias provide an unbroken `B.Cu` ground counterpoise under `ANT_GPS1` (`25 × 25 mm` ceramic GPS patch).
+
+---
+
+## 3. Complete Bill of Materials (29 Footprints)
 
 | Ref | Value / Part | Footprint | Qty | Side | Purpose |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `U1` | `ESP32-DevKitC-38P` | `LASTLINK_Custom:ESP32_DevKitC_38P` | 1 | Back | 38-pin ESP32 DevKit (`2×19` female sockets) |
 | `U2` | `Ra02_Breakout_2x8` | `LASTLINK_Custom:Ra02_Breakout_2x8` | 1 | Back | Ai-Thinker Ra-02 SX1278 433 MHz (`2×8` female sockets) |
 | `U3` | `TP4056_USBC` | `LASTLINK_Custom:TP4056_USBC_Module` | 1 | Back | TP4056 USB-C daughter module (`2×1×02` + `2×1×01` sockets) |
+| `U4` | `MT3608_5V_BOOST` | `LASTLINK_Custom:Boost_5V_Module` | 1 | Back | 5 V DC-DC boost daughter module (`2×1×02` sockets) |
 | `J3` | `OLED_I2C` | `LASTLINK_Custom:OLED_096_I2C_1x04` | 1 | Front | 0.96" SSD1306 OLED (`GND, +3V3, SCL, SDA`) |
 | `J4` | `GPS6MV2` | `LASTLINK_Custom:GPS6MV2_Module_1x04` | 1 | Back | NEO-6M GPS (`VCC, RX, TX, GND`) |
-| `J1` | `BATT_2P` | `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` | 1 | Back | Battery power input (`VBAT, B-`) |
+| `J1` | `JST_PH_2P` | `Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical` | 1 | Back | Keyed LiPo input (`VBAT, B-`) |
 | `SW1`–`SW3` | `BTN_SOS`, `BTN_SELECT`, `BTN_NEXT` | `Button_Switch_THT:SW_PUSH-12mm` | 3 | Front | `12×12 mm` THT tactile push buttons |
+| `SW4` | `SS-12D00G3` | `Button_Switch_THT:SW_Slide_SPDT_Angled_CK_OS102011MA1Q` | 1 | Back | Edge-mounted main battery power switch |
 | `D1` | `STATUS_LED` | `LED_THT:LED_D5.0mm` | 1 | Front | 5 mm status LED (`GPIO 33`) |
-| `BZ1` | `Buzzer` | `Buzzer_Beeper:Buzzer_12x9.5RM7.6` | 1 | Front | Passive piezo buzzer (`GPIO 13`) |
-| `C1` | `220uF` | `Capacitor_THT:CP_Radial_D8.0mm_P3.50mm` | 1 | Back | Electrolytic bulk decoupling (`+3V3` / `GND`) |
-| `C2`, `C3` | `100nF` | `Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm` | 2 | Back | Ceramic disc decoupling (`+3V3` & `BAT_ADC_34`) |
-| `R1`, `R2` | `100k` | `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | 2 | Back | Battery voltage divider (`VBAT` → `GPIO 34`) |
+| `D2` | `1N5819` | `Diode_THT:D_DO-41_SOD81_P7.62mm_Horizontal` | 1 | Back | Schottky diode isolating `U1` USB from `U4`/`U3` |
+| `BZ1` | `Buzzer` | `Buzzer_Beeper:Buzzer_12x9.5RM7.6` | 1 | Front | Passive piezo buzzer driven from `/VBAT_SW` |
+| `Q1` | `BC547` | `Package_TO_SOT_THT:TO-92_Inline` | 1 | Back | Low-side NPN buzzer driver (`GPIO 13`) |
+| `C1` | `220uF` | `Capacitor_THT:CP_Radial_D8.0mm_P3.50mm` | 1 | Back | Electrolytic bulk decoupling (`+3V3` / `GND` at `U2`) |
+| `C2`, `C3` | `100nF` | `Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm` | 2 | Back | Ceramic disc decoupling (`+3V3` at `U2` & `BAT_ADC_34` at `U1`) |
+| `R1`, `R2` | `100k` | `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | 2 | Back | Battery voltage divider (`VBAT_SW` → `GPIO 34`) |
 | `R4` | `220` | `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | 1 | Back | Current-limiting resistor for `D1` |
-| `H1`–`H4` | `M2.5` | `MountingHole:MountingHole_2.7mm_M2.5_Pad_Via` | 4 | All | Corner M2.5 mounting holes (`GND`) |
+| `R5` | `1k` | `Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | 1 | Back | Base resistor for `Q1` (`GPIO 13`) |
+| `H1`–`H4` | `M2.5` | `MountingHole:MountingHole_2.7mm_M2.5_Pad_Via` | 4 | All | Corner M2.5 mounting holes (`GND`; nylon standoff at `H1`) |
 | `ANT1` | `LORA_ANT_MOUNT` | `LASTLINK_Custom:LoRa_Spring_Ant_Mount` | 1 | Top | `2 × Ø2.0 mm` NPTH tie-down holes for spring antenna |
 | `ANT_GPS1` | `GPS_PATCH_25x25` | `LASTLINK_Custom:GPS_Patch_25x25` | 1 | Front | `26 × 26 mm` ceramic GPS patch landing zone |
 | `BAT_BAY1` | `LIPO_BAY_103450` | `LASTLINK_Custom:LiPo_Bay_103450` | 1 | Back | `34 × 50 mm` pin-free LiPo battery landing zone |
@@ -83,9 +90,9 @@ The PCB is a **double-sided, lab-friendly all-through-hole handheld shield** (`8
 | `10` | `IO26` | `/GPS_RX2_26` | `J4` Pin 3 (`TX`) |
 | `11` | `IO27` | `/GPS_TX2_27` | `J4` Pin 2 (`RX`) |
 | `12` | `IO14` | `/LORA_RST_14` | `U2` Pin 4 (`RESET`) |
-| `14, 20, 38` | `GND` | `GND` | Common ground |
-| `15` | `IO13` | `/BUZZER_13` | `BZ1` Pin 1 (`+`) |
-| `19` | `5V` | `/VBAT_OUT` | `U3` Pin 1 (`OUT+`) |
+| `14, 20, 38` | `GND` | `GND` | Common ground (`F.Cu` & `B.Cu` pours) |
+| `15` | `IO13` | `/BUZZER_13` | `R5` → `Q1` Base (`B`) |
+| `19` | `5V` | `/5V_SYS` | `D2` (`K`) ← `U4` (`VOUT+`) |
 | `24` | `IO15` | `/BTN_NEXT_15` | `SW3` Pin 1 |
 | `25` | `IO2` | `/LORA_DIO0_2` | `U2` Pin 5 (`DIO0`) |
 | `27` | `IO4` | `/BTN_SELECT_4` | `SW2` Pin 1 |
@@ -98,14 +105,10 @@ The PCB is a **double-sided, lab-friendly all-through-hole handheld shield** (`8
 
 ---
 
-## 5. Verification Status (`kicad-cli`)
+## 5. Fabrication & Verification Status (`kicad-cli` + FreeRouting v2.6.0)
 
 * **ERC (`kicad-cli sch erc`):** `0` errors, `0` warnings.
-* **DRC (`kicad-cli pcb drc --schematic-parity`):** `0` DRC violations, `0` footprint errors, `0` schematic parity issues (`56` unrouted pads ready for routing).
-* **STEP Export (`kicad-cli pcb export step --subst-models`):** `exports/lastlink_board.step` exported (`2,440,273` bytes, `exit 0`).
-
----
-
-## 6. Next Steps Before Fabrication
-1. Route all `56` unrouted connections (manually or via FreeRouting) and optionally add `GND` copper pours (both antenna keep-out zones automatically block pour).
-2. Re-run `kicad-cli pcb drc --schematic-parity` to verify `0` unconnected items, then export Gerbers & drill files.
+* **Routing & Copper Pours:** `100%` routed via FreeRouting v2.6.0 (`0.55 mm` Power nets, `0.25 mm` Signal nets, `13` routing vias) + `F.Cu`/`B.Cu` `GND` copper pours + `22` `GND` stitching vias.
+* **DRC (`kicad-cli pcb drc --schematic-parity`):** `0` DRC violations, `0` unconnected items, `0` footprint errors, `0` schematic parity issues (`exit 0`).
+* **Fabrication Outputs (`exports/gerbers/`):** Complete Gerber set + Excellon drill file (`LASTLINK'.drl`) exported.
+* **3D CAD Sync (`exports/lastlink_board.step`):** Exported (`2,926,795` bytes, `exit 0`).
