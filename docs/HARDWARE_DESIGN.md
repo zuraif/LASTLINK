@@ -3,7 +3,7 @@
 This document records the complete hardware architecture, schematic changes, pinout mappings, bill of materials (BOM), custom KiCad libraries, verification results, and assembly/routing guide for the **LASTLINK Shield v2** (`LASTLINK'.kicad_sch` and `LASTLINK'.kicad_pcb`).
 
 For enclosure dimensions, Onshape sketch coordinates, and 3D CAD sync, see [`MECHANICAL_SPEC.md`](./MECHANICAL_SPEC.md).  
-For firmware architecture, mesh protocol, and software pin usage, see [`LASTLINK_decentralized_433_mhz_lora_mesh_handheld_transceiver.md`](./LASTLINK_decentralized_433_mhz_lora_mesh_handheld_transceiver.md).
+For firmware architecture, mesh protocol, and software pin usage, see [`LASTLINK.md`](./LASTLINK.md).
 
 ---
 
@@ -106,9 +106,9 @@ The PCB is designed as a **double-sided handheld shield** (`60.0 × 100.0 mm`, `
 ## 5. Project Files & Verification Status
 
 ### Files Added / Updated
-- Schematic & PCB: [`LASTLINK'.kicad_sch`](./LASTLINK'.kicad_sch), [`LASTLINK'.kicad_pcb`](./LASTLINK'.kicad_pcb)
-- Custom Symbol & Footprint Libraries: [`LASTLINK_Custom.kicad_sym`](./LASTLINK_Custom.kicad_sym), [`LASTLINK_Custom.pretty/`](./LASTLINK_Custom.pretty), [`sym-lib-table`](./sym-lib-table), [`fp-lib-table`](./fp-lib-table)
-- Mechanical & 3D Exports: [`MECHANICAL_SPEC.md`](./MECHANICAL_SPEC.md), [`exports/lastlink_board.step`](./exports/lastlink_board.step) (`2,298,565` bytes)
+- Schematic & PCB: [`hardware/kicad/LASTLINK'.kicad_sch`](../hardware/kicad/LASTLINK'.kicad_sch), [`hardware/kicad/LASTLINK'.kicad_pcb`](../hardware/kicad/LASTLINK'.kicad_pcb)
+- Custom Symbol & Footprint Libraries: [`hardware/kicad/LASTLINK_Custom.kicad_sym`](../hardware/kicad/LASTLINK_Custom.kicad_sym), [`hardware/kicad/LASTLINK_Custom.pretty/`](../hardware/kicad/LASTLINK_Custom.pretty), [`hardware/kicad/sym-lib-table`](../hardware/kicad/sym-lib-table), [`hardware/kicad/fp-lib-table`](../hardware/kicad/fp-lib-table)
+- Mechanical & 3D Exports: [`docs/MECHANICAL_SPEC.md`](./MECHANICAL_SPEC.md), [`exports/lastlink_board.step`](../exports/lastlink_board.step) (`2,298,565` bytes)
 
 ### Automated KiCad 8 CLI Checks (`kicad-cli`)
 - **ERC (`kicad-cli sch erc`):** `0` errors, `0` warnings.

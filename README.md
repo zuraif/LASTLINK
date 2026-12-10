@@ -9,12 +9,16 @@
 
 ## 📂 Repository Map
 
-| File | Description |
+| Path | Description |
 | :--- | :--- |
-| **[Interactive Digital Twin]([PASTE_YOUR_GOOGLE_SITES_URL_HERE](https://sites.google.com/view/lastlinkdt/full-page-embed))** | Live web-based 433 MHz RF terrain & 12-state OLED firmware simulator |
-| `LASTLINK.ino` / `LASTLINK.cpp` | Unified C++ firmware (Arduino-ESP32 Core 3.x) for all symmetric handheld nodes |
-| `LASTLINK.md` | Single Source of Truth (SSOT v3.0) hardware pinout, protocol & UI state specification |
-| `LASTLINK_Digital_Twin.html` | Standalone single-file source code for the browser Digital Twin workbench |
+| **[Interactive Digital Twin](https://sites.google.com/view/lastlinkdt/full-page-embed)** | Live web-based 433 MHz RF terrain & 12-state OLED firmware simulator |
+| [`firmware/LASTLINK.cpp`](./firmware/LASTLINK.cpp) | Unified C++ firmware (Arduino-ESP32 Core 3.x) for all symmetric handheld nodes |
+| [`hardware/kicad/`](./hardware/kicad/) | KiCad 8 schematic, PCB layout (`LASTLINK'.kicad_pro`), and custom DevKit/LoRa libraries |
+| [`exports/lastlink_board.step`](./exports/lastlink_board.step) | 3D STEP model of the Shield v2 PCB for Onshape enclosure sync |
+| [`docs/LASTLINK.md`](./docs/LASTLINK.md) | Single Source of Truth (SSOT v3.0) system, protocol & UI state specification |
+| [`docs/HARDWARE_DESIGN.md`](./docs/HARDWARE_DESIGN.md) | Shield v2 hardware architecture, BOM, pinouts & verification report |
+| [`docs/MECHANICAL_SPEC.md`](./docs/MECHANICAL_SPEC.md) | Onshape enclosure dimensions, mounting holes & coordinate tables |
+| [`docs/LASTLINK_research.md`](./docs/LASTLINK_research.md) | 433 MHz LoRa RF & hardware research notes |
 
 ---
 

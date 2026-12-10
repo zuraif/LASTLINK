@@ -1,0 +1,8 @@
+# KiCad temporary, lock, cache, and backup files
+*~*.lck
+*.kicad_pcb-bak
+*.kicad_sch-bak
+fp-info-cache
+*-backups/
+temp-freerouting.dsn
+temp-freerouting.ses
