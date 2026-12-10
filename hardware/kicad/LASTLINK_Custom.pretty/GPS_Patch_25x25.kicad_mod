@@ -1,0 +1,16 @@
+(footprint "GPS_Patch_25x25"
+	(version 20240108) (generator "pcbnew") (generator_version "8.0") (layer "F.Cu")
+	(descr "25x25 mm ceramic GPS patch antenna adhesive landing zone") (tags "GPS antenna")
+	(property "Reference" "REF**" (at 0 -14.50 0) (layer "F.SilkS") (uuid "57efcf67-6fa9-4e67-9e6a-aff73d1cbff8") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Value" "GPS_Patch_25x25" (at 0 14.50 0) (layer "F.Fab") (uuid "492acf9d-e169-4c18-b58d-4466ae5a69c4") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Footprint" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "90d6f192-2ce0-4118-9b3a-c88825debffd") (effects (font (size 1.27 1.27))))
+	(property "Datasheet" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "efcec7af-9204-41bc-bd85-378f32e2eaa2") (effects (font (size 1.27 1.27))))
+	(property "Description" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "2fff1ee2-7d23-455f-8147-586c60e140cc") (effects (font (size 1.27 1.27))))
+	(attr virtual exclude_from_pos_files)
+	(fp_rect (start -13.000 -13.000) (end 13.000 13.000) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab") (uuid "5dec5805-70ab-4cd1-80be-c93b2df9eca2"))
+	(fp_rect (start -13.300 -13.300) (end 13.300 13.300) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd") (uuid "e0e2d34b-9ff1-40a6-b1be-bedb22fa25f7"))
+	(fp_rect (start -13.000 -13.000) (end 13.000 13.000) (stroke (width 0.15) (type solid)) (fill none) (layer "F.SilkS") (uuid "59f47b62-9ddd-4508-89d9-e5a03fc95018"))
+	(fp_rect (start -11.000 -11.000) (end 11.000 11.000) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab") (uuid "12ae9e13-849f-4755-afba-1a5fd5c76a45"))
+	(fp_text user "GPS PATCH 25x25" (at 0.000 0.000 0) (layer "F.SilkS") (uuid "496709c2-32bb-4be3-9f16-7508397bb0df") (effects (font (size 1.0 1.0) (thickness 0.12))))
+
+)

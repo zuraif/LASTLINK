@@ -1,0 +1,16 @@
+(footprint "LiPo_Bay_103450"
+	(version 20240108) (generator "pcbnew") (generator_version "8.0") (layer "F.Cu")
+	(descr "34x50 mm pin-free landing zone for 103450 3.7V LiPo battery") (tags "LiPo 103450 battery")
+	(property "Reference" "REF**" (at 0 -26.50 0) (layer "F.SilkS") (uuid "79f045f4-ad5c-4912-a6c6-b653801a97b2") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Value" "LiPo_Bay_103450" (at 0 26.50 0) (layer "F.Fab") (uuid "b092b325-19d7-4b72-9418-fee7c09cb512") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Footprint" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "1581be5e-dec3-423f-a8ea-8cb2365bcca6") (effects (font (size 1.27 1.27))))
+	(property "Datasheet" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "aee9d5be-f958-4487-a424-c1f30ed4bde4") (effects (font (size 1.27 1.27))))
+	(property "Description" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "3cbcbc7c-fe24-492c-b2db-816137d40dbb") (effects (font (size 1.27 1.27))))
+	(attr virtual exclude_from_pos_files)
+	(fp_rect (start -17.000 -25.000) (end 17.000 25.000) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab") (uuid "d9d48e40-d2a6-4c90-9d8c-438d4480d4bb"))
+	(fp_rect (start -17.300 -25.300) (end 17.300 25.300) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd") (uuid "1f0fc1c1-db94-4193-8a32-e389e69d724d"))
+	(fp_rect (start -17.000 -25.000) (end 17.000 25.000) (stroke (width 0.15) (type solid)) (fill none) (layer "F.SilkS") (uuid "ced1934d-f9e9-47c2-be8a-260f71e735af"))
+	(fp_text user "LIPO BAY 103450" (at 0.000 -2.000 0) (layer "F.SilkS") (uuid "63874a44-a55b-48c2-8f6d-8b9358577b49") (effects (font (size 1.0 1.0) (thickness 0.12))))
+	(fp_text user "34x50mm NO PINS" (at 0.000 2.000 0) (layer "F.SilkS") (uuid "c2ddc2e3-e908-4f06-907f-e3234108b084") (effects (font (size 0.9 0.9) (thickness 0.12))))
+
+)
