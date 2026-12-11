@@ -1,0 +1,16 @@
+(footprint "Coax_ZipTie_Pair_2x2.2mm"
+	(version 20240108) (generator "pcbnew") (generator_version "8.0") (layer "F.Cu")
+	(descr "Two 2.20mm NPTH zip-tie anchor holes spaced 5.50mm c-to-c for coax relief") (tags "coax zip-tie anchor")
+	(property "Reference" "REF**" (at 0 -2.50 0) (layer "F.SilkS") (uuid "c3811c7b-98ee-4ce1-97f6-b53fa89029a1") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Value" "Coax_ZipTie_Pair_2x2.2mm" (at 0 2.50 0) (layer "F.Fab") (uuid "fe23d923-1ce3-4116-9557-62b57a8a443b") (effects (font (size 1 1) (thickness 0.15))))
+	(property "Footprint" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "281a57a8-4ba5-4e2f-8f1f-bb00c2289ed6") (effects (font (size 1.27 1.27))))
+	(property "Datasheet" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "da8adaee-2ec7-4f5a-898d-066e65147771") (effects (font (size 1.27 1.27))))
+	(property "Description" "" (at 0 0 0) (unlocked yes) (layer "F.Fab") (hide yes) (uuid "d72fae0a-5c91-455c-b44b-8f42f8c31040") (effects (font (size 1.27 1.27))))
+	(attr virtual exclude_from_pos_files)
+	(fp_rect (start -4.150 -1.400) (end 4.150 1.400) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab") (uuid "4807a01c-41e7-44ed-9fca-bddf6d58c82a"))
+	(fp_rect (start -4.300 -1.600) (end 4.300 1.600) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd") (uuid "efce9dd4-4750-423f-a404-ad6d90cc84d8"))
+	(fp_rect (start -4.150 -1.400) (end 4.150 1.400) (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS") (uuid "cb445ec0-c855-4fdb-82a4-4dc6ec7da36d"))
+	(pad "" np_thru_hole circle (at -2.750 0.000) (size 2.2 2.2) (drill 2.2) (layers "*.Cu" "*.Mask") (uuid "0712c828-9d37-4edf-ad4e-f84682160991"))
+	(pad "" np_thru_hole circle (at 2.750 0.000) (size 2.2 2.2) (drill 2.2) (layers "*.Cu" "*.Mask") (uuid "01ff05a5-2cb0-418c-b5a7-93f4c8173d50"))
+
+)
