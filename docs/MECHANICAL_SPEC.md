@@ -127,3 +127,38 @@ In `LASTLINK'.kicad_pcb`, `useauxorigin` is set to `no`, so the **KiCad Drill/Pl
 | `R5` | `1k` Axial (`Q1` Base, `U1` cavity) | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | `(146.8100, -151.5000)` | `(43.0000, 16.5000)` | `180°` | bottom |
 | `R6` | `1k` Axial (`BZ1` Bleed, `U1` cavity) | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | `(146.8100, -130.0000)` | `(43.0000, 38.0000)` | `180°` | bottom |
 | `R4` | `220` Axial (`D1` LED, `U1` cavity) | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | `(146.8100, -125.0000)` | `(43.0000, 43.0000)` | `180°` | bottom |
+
+---
+
+## 6. Dual-Clear Magnetic Sandwich Enclosure — Slim 31.60 mm Rev (`enclosure/`)
+
+Parametric CAD & spec source: [`enclosure/build_lastlink_enclosure_slim.py`](../enclosure/build_lastlink_enclosure_slim.py), [`enclosure/enclosure_spec.json`](../enclosure/enclosure_spec.json), and [`enclosure/lastlink_enclosure_slim_stackup.png`](../enclosure/lastlink_enclosure_slim_stackup.png).
+
+### 6.1 Overall Dimensions & Z-Stackup (`71.50 × 124.50 × 31.60 mm`)
+- **Outer Envelope**: `71.50 mm (W) × 124.50 mm (H) × 31.60 mm (T)`, `R = 8.25 mm` outer corners (`0.80 mm` front/back perimeter chamfer; `2.80 mm` main side walls).
+- **PCB Clearance Cavity**: `65.90 × 118.90 mm`, `R = 5.45 mm` (`0.45 mm` clearance per side).
+- **Acrylic Pockets (`Z = 0..3.00` & `Z = 28.60..31.60`)**: `67.10 × 120.10 mm`, `R = 6.05 mm` (`0.60 mm` perimeter seating ledge, `2.20 mm` outer bezel wall).
+- **Clear Cast Acrylic Plates**: `66.70 × 119.70 × 3.00 mm`, `R = 5.85 mm` (`0.20 mm` drop-in clearance, `±0.075 mm` radial / `0.15 mm` total laser kerf compensated in R12 DXFs).
+
+| Z Range (`mm`) | Layer / Component | Mechanical Details |
+| :--- | :--- | :--- |
+| `0.00 .. 3.00` | **Front Clear Acrylic** ([`front_acrylic_3mm.dxf`](../enclosure/laser/front_acrylic_3mm.dxf)) | Solid clear face (no magnet holes) seated in front pocket w/ dual fingernail pry notches (`Y = 36..44 mm`, `Z = 0..2.2 mm`); `4 × Ø6 × 2 mm` N52 magnets glued onto inner `ENGRAVE_ALIGN` circles; `3 × Ø5.15 mm` button guide holes (`SW2, SW3, SW1`); `7 × Ø2.0 mm` `BZ1` acoustic rosette |
+| `3.00 .. 13.00` | **Front UI Cavity (`10.00 mm`)** | Keep `D1` soldered flush and `J3` OLED (`83..110`) low-profile (`≤ 9.5 mm` height) to clear Front Acrylic; `4 ×` `Ø9.40 mm` (`R=4.70`) corner pillars w/ `Ø6.50 × 4.10 mm` magnet + screw-head counterbores (`Z = 3.00..7.10`) & `Ø2.80 mm` M2.5 bores |
+| `13.00 .. 14.60` | **PCB (`1.60 mm` FR-4)** | Mounted onto corner pillars via `4 × M2.5 × 12 mm` **carbon-steel** (magnetic) pan-head screws threading into `14 mm` brass standoffs |
+| `14.60 .. 28.60` | **Rear Cavity (`14.00 mm`)** | `4 × M2.5 × 14 mm` female–female brass hex standoffs at `H1`–`H4`; socketed modules + slim parallel LiPo taped directly to `B.Cu` (trim leads flush + Kapton tape underneath) |
+| `28.60 .. 31.60` | **Back Clear Acrylic** ([`back_acrylic_3mm.dxf`](../enclosure/laser/back_acrylic_3mm.dxf)) | Seated flush in rear pocket; bolted to the `14 mm` brass standoffs via `4 × M2.5 × 6 mm` button-head screws + nylon washers (`Ø2.80 mm` holes) |
+
+### 6.2 Perimeter Chassis Wall Cutouts ([`chassis_midframe.stl`](../enclosure/stl/chassis_midframe.stl))
+- **Print Orientation**: Front bezel down (`Z = 0` on build plate) — support-free printing.
+- **Bottom Wall (`Y = 0`)**:
+  - `TP4056` USB-C slot: `13.0 × 8.0 mm` (`R = 2.0 mm`), centered at `X = 18.00 mm, Z = 24.00 mm`
+  - `ESP32` Micro-USB slot: `13.0 × 8.0 mm` (`R = 2.0 mm`), centered at `X = 43.00 mm, Z = 24.00 mm`
+- **Left Wall (`X = 0`)**:
+  - `SW4` slide switch slot: `9.0 × 4.9 mm`, centered at `Y = 62.00 mm, Z = 17.25 mm` w/ `15.0 × 9.5 mm` (`1.8–2.0 mm` deep) lofted thumb scoop
+- **Top Wall (`Y = 118`)**:
+  - `433 MHz` SMA bulkhead bore: `Ø6.50 mm`, centered at `X = 18.00 mm, Z = 22.50 mm`
+
+### 6.3 Hardware BOM & Canonical Files
+- **3D Prints (`PETG` / `PLA+`):** [`chassis_midframe.stl`](../enclosure/stl/chassis_midframe.stl) (`1×`), [`button_keycap.stl`](../enclosure/stl/button_keycap.stl) (`3×`, `9.50 mm` tall for `4.30 mm` `SW_PUSH_6mm` switch -> `0.80 mm` proud above `Z = 0`).
+- **Laser-Cut `3 mm` Clear Cast Acrylic (`.dxf` + `.stl` preview):** [`front_acrylic_3mm.dxf`](../enclosure/laser/front_acrylic_3mm.dxf) / [`.stl`](../enclosure/stl/front_acrylic_3mm.stl), [`back_acrylic_3mm.dxf`](../enclosure/laser/back_acrylic_3mm.dxf) / [`.stl`](../enclosure/stl/back_acrylic_3mm.stl).
+- **Hardware Fasteners & Magnets:** `4 × M2.5 × 14 mm` female–female brass hex standoffs, `4 × M2.5 × 12 mm` carbon-steel (magnetic, non-stainless) pan-head screws, `4 × M2.5 × 6 mm` button-head screws + `4 × M2.5` nylon washers, `4 × Ø6 × 2 mm` N52 neodymium magnets (CA-glued onto `ENGRAVE_ALIGN` circles on inner Front Acrylic).

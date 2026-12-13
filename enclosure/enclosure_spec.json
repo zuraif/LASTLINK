@@ -1,0 +1,112 @@
+{
+  "project": "LastLink LoRa Handheld Enclosure",
+  "revision": "Slim-31.6mm (1A, 2A, 3A, 4B-Slim, 5A, 6A, 7A)",
+  "units": "mm",
+  "datum": {
+    "xy_origin": "PCB Bottom-Left (0, 0), PCB is 65.00 x 118.00 mm, R=5.00 mm",
+    "z_origin": "Front outer face of Front Acrylic = 0.00 mm, +Z toward Back outer face = 31.60 mm"
+  },
+  "z_stackup": {
+    "front_acrylic": [
+      0.0,
+      3.0
+    ],
+    "front_ui_cavity": [
+      3.0,
+      13.0
+    ],
+    "pcb": [
+      13.0,
+      14.6
+    ],
+    "rear_cavity_modules_and_lipo_parallel": [
+      14.6,
+      28.6
+    ],
+    "back_acrylic": [
+      28.6,
+      31.6
+    ]
+  },
+  "mounting_holes_H1_H4": [
+    [
+      5.0,
+      113.0
+    ],
+    [
+      60.0,
+      113.0
+    ],
+    [
+      5.0,
+      5.0
+    ],
+    [
+      60.0,
+      5.0
+    ]
+  ],
+  "buttons_SW2_SW3_SW1": [
+    [
+      9.5,
+      92.0
+    ],
+    [
+      9.5,
+      76.0
+    ],
+    [
+      55.5,
+      62.0
+    ]
+  ],
+  "buzzer_BZ1": [
+    43.0,
+    27.0
+  ],
+  "ports": {
+    "bottom_usb_c_U3": {
+      "x": 18.0,
+      "z": 24.0,
+      "size": [
+        13.0,
+        8.0
+      ],
+      "r": 2.0
+    },
+    "bottom_micro_usb_U1": {
+      "x": 43.0,
+      "z": 24.0,
+      "size": [
+        13.0,
+        8.0
+      ],
+      "r": 2.0
+    },
+    "top_lora_sma": {
+      "x": 18.0,
+      "z": 22.5,
+      "diameter": 6.5
+    },
+    "left_power_switch_SW4": {
+      "y": 62.0,
+      "z": 17.25,
+      "slot": [
+        9.0,
+        4.9
+      ],
+      "scoop": [
+        15.0,
+        9.5,
+        1.8
+      ]
+    }
+  },
+  "acrylic_laser_kerf_radial_mm": 0.075,
+  "bom": [
+    "4x M2.5 x 12 mm Carbon-Steel Pan-Head Screws (magnetic, NOT stainless)",
+    "4x M2.5 x 14 mm Female-Female Brass Hex Standoffs",
+    "4x M2.5 x 6 mm Button-Head Screws + 4x M2.5 Nylon Washers",
+    "4x \u00d86 x 2 mm N52 Neodymium Magnets (glued to inner face of front acrylic)"
+  ]
+}

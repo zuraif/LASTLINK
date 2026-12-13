@@ -156,3 +156,18 @@ All `X`, `Y` coordinates are geometric **center** positions in `Board BL (0,0)` 
 1. **ESP32 2.4 GHz Antenna Keep-Out (`F.Cu` & `B.Cu`):** `X = 34.00 .. 52.00 mm`, `Y = 48.00 .. 54.50 mm` — blocks copper pours, signal tracks, and vias on both layers.
 2. **GPS Ceramic Patch Counterpoise (`ANT_GPS1`, `X = 19.50 .. 45.50`, `Y = 55.50 .. 81.50`):** Solid, unbroken `GND` copper pour on `B.Cu` and `F.Cu`, with tracks and vias excluded across `X = 18.50 .. 46.50, Y = 55.50 .. 81.50`.
 3. **Trace Widths & Pour:** `0.80 mm` high-current power nets, `0.60 mm` `+3V3` and `GND` routed segments, `0.25 mm` signal traces, full `F.Cu`/`B.Cu` `GND` zones, and `28` `Ø0.30 / 0.60 mm` stitching vias.
+
+---
+
+## 7. Silkscreen Legends & Pre-Fab Verification (`kicad-cli`)
+
+* **Front (`F.SilkS`):** `LASTLINK v5.0`, `SEL`, `NXT`, `SOS`, `STATUS`, `ANT_GPS1 CERAMIC UP`, `COAX`.
+* **Back (`B.SilkS`):** `BAT + / -`, `ON^/OFFv`, `USB-C CHG`, `FLASH USB`, `OPEN=SAFE/SHORT=FLD` (`JP1`).
+* **Automated Sign-Off Commands (`0` errors, `0` warnings, `0` parity/unconnected items):**
+  ```powershell
+  kicad-cli sch erc --exit-code-violations "hardware/kicad/LASTLINK'.kicad_sch"
+  kicad-cli pcb drc --schematic-parity --exit-code-violations "hardware/kicad/LASTLINK'.kicad_pcb"
+  kicad-cli pcb export step --subst-models --force -o exports/lastlink_board.step "hardware/kicad/LASTLINK'.kicad_pcb"
+  ```
+* **Enclosure Pairing:** Designed for the **Slim 31.60 mm Dual-Clear Magnetic Enclosure** ([`enclosure/README.md`](../enclosure/README.md) | [`MECHANICAL_SPEC.md`](./MECHANICAL_SPEC.md#6-dual-clear-magnetic-sandwich-enclosure--slim-3160-mm-rev-enclosure)).
+

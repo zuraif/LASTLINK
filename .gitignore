@@ -1,8 +1,16 @@
 # KiCad temporary, lock, cache, and backup files
-*~*.lck
+~*.lck
+*.lck
+_autosave-*
 *.kicad_pcb-bak
 *.kicad_sch-bak
+*.bak
+*.rpt
 fp-info-cache
 *-backups/
 temp-freerouting.dsn
 temp-freerouting.ses
+
+# Python cache
+__pycache__/
+*.py[cod]
