@@ -28,6 +28,7 @@
 #define LORA_FREQ_HZ      433E6         // 433 MHz ISM Band
 #define DEFAULT_TTL       3             // Default maximum hop count (1..5)
 #define MAX_NEIGHBORS     12            // Maximum tracked peer nodes
+#define PEER_TIMEOUT_MS   600000UL      // 10-minute active peer window
 #define DUP_CACHE_SIZE    32            // Circular ring-buffer size for deduplication
 #define INBOX_SIZE        16            // Circular triage message log size
 #define RSSI_HIST_LEN     28            // Rescue Finder oscilloscope sample buffer
@@ -176,7 +177,15 @@ uint16_t localMsgSeq      = 1;
 uint32_t lastActivityMs   = 0;
 uint32_t lastHeartbeatMs  = 0;
 uint32_t relayBannerUntil = 0;
+bool     relayBannerActive= false;
 char     relayBannerName[7] = "";
+
+static inline void copyStr(char* dst, const char* src, size_t maxChars) {
+  if (!dst || maxChars == 0) return;
+  if (!src) { dst[0] = '\0'; return; }
+  strncpy(dst, src, maxChars);
+  dst[maxChars] = '\0';
+}
 
 // Mesh Tables
 PeerNode   peers[MAX_NEIGHBORS];
@@ -307,7 +316,7 @@ void queueTone(uint16_t f1, uint16_t d1, uint16_t f2 = 0, uint16_t d2 = 0,
 
 void serviceAudio() {
   if (audioLen == 0) return;
-  if (millis() >= audioStepEndMs) {
+  if (static_cast<int32_t>(millis() - audioStepEndMs) >= 0) {
     audioIdx++;
     if (audioIdx < audioLen) {
       ledcWriteTone(BUZZER_PIN, audioQueue[audioIdx].freq);
@@ -320,13 +329,19 @@ void serviceAudio() {
 }
 
 uint8_t readBatteryPercent() {
-  uint32_t sum = 0;
-  for (int i = 0; i < 8; i++) sum += analogRead(BAT_ADC_PIN);
-  float vPin = (sum / 8.0f) * (3.3f / 4095.0f);
-  float vBat = vPin * 2.0f * 1.06f; // 100k/100k divider + ADC calibration factor
-  if (vBat >= 4.15f) return 100;
-  if (vBat <= 3.30f) return 0;
-  return static_cast<uint8_t>(((vBat - 3.30f) / (4.15f - 3.30f)) * 100.0f);
+  static uint32_t lastAdcMs = 0;
+  static uint8_t  cachedPct = 100;
+  uint32_t now = millis();
+  if (lastAdcMs != 0 && (now - lastAdcMs) < 2000UL) return cachedPct;
+  lastAdcMs = now;
+
+  uint32_t mvSum = 0;
+  for (int i = 0; i < 8; i++) mvSum += analogReadMilliVolts(BAT_ADC_PIN);
+  float vBat = (mvSum / 8.0f) * 2.0f / 1000.0f; // 100k + 100k voltage divider
+  if (vBat >= 4.15f)      cachedPct = 100;
+  else if (vBat <= 3.30f) cachedPct = 0;
+  else                    cachedPct = static_cast<uint8_t>(((vBat - 3.30f) / (4.15f - 3.30f)) * 100.0f);
+  return cachedPct;
 }
 
 void serviceGps() {
@@ -468,11 +483,15 @@ int findOrAllocPeer(uint16_t id) {
   return idx;
 }
 
+static inline bool isPeerOnline(const PeerNode& p, uint32_t now) {
+  return p.active && (now - p.lastSeenMs) < PEER_TIMEOUT_MS;
+}
+
 uint8_t countActivePeers() {
   uint8_t c = 0;
   uint32_t now = millis();
   for (int i = 0; i < MAX_NEIGHBORS; i++) {
-    if (peers[i].active && (now - peers[i].lastSeenMs) < 600000UL) c++;
+    if (isPeerOnline(peers[i], now)) c++;
   }
   return c;
 }
@@ -510,7 +529,7 @@ void sendControlPacket(uint8_t type, uint16_t dstId = 0xFFFF, uint16_t refMsgId 
   LoRaPacket pkt{};
   pkt.type    = type;
   pkt.srcId   = MY_NODE_ID;
-  strncpy(pkt.srcName, myNodeName, 6);
+  copyStr(pkt.srcName, myNodeName, 6);
   pkt.dstId   = dstId;
   pkt.msgId   = (refMsgId != 0) ? refMsgId : localMsgSeq++;
   pkt.origTtl = cfgTtl;
@@ -528,13 +547,13 @@ void sendUserMessage(uint8_t type, uint16_t dstId, const char* msgText, uint8_t 
   LoRaPacket pkt{};
   pkt.type    = type;
   pkt.srcId   = MY_NODE_ID;
-  strncpy(pkt.srcName, myNodeName, 6);
+  copyStr(pkt.srcName, myNodeName, 6);
   pkt.dstId   = dstId;
   pkt.msgId   = localMsgSeq++;
   pkt.origTtl = cfgTtl;
   pkt.ttl     = cfgTtl;
   pkt.code    = code;
-  strncpy(pkt.text, msgText, 16);
+  copyStr(pkt.text, msgText, 16);
   if (gpsDetected && gps.location.isValid()) {
     pkt.hasGps = 1;
     pkt.latE7  = static_cast<int32_t>(gps.location.lat() * 1e7);
@@ -570,7 +589,7 @@ void handleIncomingLoRa(bool wokeFromSleep) {
   int pIdx = findOrAllocPeer(pkt.srcId);
   peers[pIdx].active     = true;
   peers[pIdx].id         = pkt.srcId;
-  strncpy(peers[pIdx].name, pkt.srcName, 6);
+  copyStr(peers[pIdx].name, pkt.srcName, 6);
   peers[pIdx].lastRssi   = rssi;
   peers[pIdx].lastSnr    = snr;
   peers[pIdx].lastSeenMs = millis();
@@ -598,8 +617,9 @@ void handleIncomingLoRa(bool wokeFromSleep) {
     fwd.ttl--;
     delay(random(60, 241));
     transmitPacket(fwd);
-    strncpy(relayBannerName, pkt.srcName, 6);
+    copyStr(relayBannerName, pkt.srcName, 6);
     relayBannerUntil = millis() + 2500UL;
+    relayBannerActive = true;
   }
 
   // Handle Packet Types
@@ -642,13 +662,13 @@ void handleIncomingLoRa(bool wokeFromSleep) {
     entry.valid   = true;
     entry.type    = pkt.type;
     entry.srcId   = pkt.srcId;
-    strncpy(entry.srcName, pkt.srcName, 6);
+    copyStr(entry.srcName, pkt.srcName, 6);
     entry.rssi    = rssi;
     entry.hops    = hops;
     entry.hasGps  = pkt.hasGps;
     entry.latE7   = pkt.latE7;
     entry.lonE7   = pkt.lonE7;
-    strncpy(entry.text, pkt.text, 16);
+    copyStr(entry.text, pkt.text, 16);
     entry.rxMs    = millis();
 
     inbox[inboxHead] = entry;
@@ -678,6 +698,23 @@ void handleIncomingLoRa(bool wokeFromSleep) {
 // ======================================================================================
 // 10. OFFLINE WI-FI COMMAND PORTAL (192.168.4.1)
 // ======================================================================================
+String htmlEscape(const char* src) {
+  String out;
+  if (!src) return out;
+  out.reserve(strlen(src) + 8);
+  for (size_t i = 0; src[i] != '\0'; i++) {
+    switch (src[i]) {
+      case '&':  out += F("&amp;");  break;
+      case '<':  out += F("&lt;");   break;
+      case '>':  out += F("&gt;");   break;
+      case '"':  out += F("&quot;"); break;
+      case '\'': out += F("&#39;");  break;
+      default:   out += src[i];      break;
+    }
+  }
+  return out;
+}
+
 void handleWebRoot() {
   String html = F("<!DOCTYPE html><html><head><meta charset='utf-8'>"
                   "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -690,7 +727,7 @@ void handleWebRoot() {
                   ".msg{background:#12151b;border-left:4px solid #10b981;padding:8px;margin:6px 0}"
                   "input,button{background:#181c24;color:#fff;border:1px solid #38bdf8;padding:8px;font-family:monospace}"
                   "a{color:#38bdf8}</style></head><body>");
-  html += "<h2>LASTLINK // " + String(myNodeName) + " (192.168.4.1)</h2>";
+  html += "<h2>LASTLINK // " + htmlEscape(myNodeName) + " (192.168.4.1)</h2>";
   html += "<div>BAT: " + String(readBatteryPercent()) + "% | RF: " +
           String(cfgLongRange ? "LR SF10" : "NM SF7") + " | GPS: " +
           String(gpsDetected ? (gps.location.isValid() ? "LOCK" : "WAIT") : "NONE") + "</div>";
@@ -700,9 +737,10 @@ void handleWebRoot() {
             "<button type='submit'>TX MESH</button></form>");
 
   html += F("<h3>DISCOVERED MESH NODES</h3><table><tr><th>NODE</th><th>RSSI</th><th>GPS / MAP</th><th>AGE</th></tr>");
+  uint32_t nowMs = millis();
   for (int i = 0; i < MAX_NEIGHBORS; i++) {
-    if (!peers[i].active) continue;
-    html += "<tr><td>" + String(peers[i].name) + " (#" + String(peers[i].id) + ")</td><td>" +
+    if (!isPeerOnline(peers[i], nowMs)) continue;
+    html += "<tr><td>" + htmlEscape(peers[i].name) + " (#" + String(peers[i].id) + ")</td><td>" +
             String(peers[i].lastRssi) + " dBm</td><td>";
     if (peers[i].hasGps) {
       double lat = peers[i].latE7 / 1e7;
@@ -713,7 +751,7 @@ void handleWebRoot() {
     } else {
       html += "RF-ONLY";
     }
-    html += "</td><td>" + String((millis() - peers[i].lastSeenMs) / 1000) + "s</td></tr>";
+    html += "</td><td>" + String((nowMs - peers[i].lastSeenMs) / 1000) + "s</td></tr>";
   }
   html += F("</table><h3>EMERGENCY TRIAGE & INBOX</h3>");
 
@@ -721,8 +759,8 @@ void handleWebRoot() {
     int idx = (inboxHead - 1 - k + INBOX_SIZE) % INBOX_SIZE;
     if (!inbox[idx].valid) continue;
     html += (inbox[idx].type == PKT_SOS) ? "<div class='sos'>" : "<div class='msg'>";
-    html += "<b>" + String(inbox[idx].srcName) + "</b> (" + String(inbox[idx].hops) + "H, " +
-            String(inbox[idx].rssi) + " dBm): " + String(inbox[idx].text);
+    html += "<b>" + htmlEscape(inbox[idx].srcName) + "</b> (" + String(inbox[idx].hops) + "H, " +
+            String(inbox[idx].rssi) + " dBm): " + htmlEscape(inbox[idx].text);
     if (inbox[idx].hasGps) {
       double lat = inbox[idx].latE7 / 1e7;
       double lon = inbox[idx].lonE7 / 1e7;
@@ -777,10 +815,11 @@ void drawStatusBar() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 1);
 
-  if (millis() < relayBannerUntil) {
+  if (relayBannerActive && static_cast<int32_t>(relayBannerUntil - millis()) > 0) {
     display.print(">>RELAY:");
     display.print(relayBannerName);
   } else {
+    relayBannerActive = false;
     display.print(myNodeName);
   }
 
@@ -835,15 +874,16 @@ void renderScreen() {
       display.setCursor(0, 14);
       display.print("PEER   RSSI  GPS  AGE");
       int row = 0;
+      uint32_t now = millis();
       for (int i = 0; i < MAX_NEIGHBORS && row < 4; i++) {
-        if (!peers[i].active) continue;
+        if (!isPeerOnline(peers[i], now)) continue;
         int y = 24 + row * 10;
         display.setCursor(0, y);
         display.printf("%-6s %4d %s %3lus",
                        peers[i].name,
                        peers[i].lastRssi,
                        peers[i].hasGps ? "GPS" : "---",
-                       (millis() - peers[i].lastSeenMs) / 1000UL);
+                       (now - peers[i].lastSeenMs) / 1000UL);
         row++;
       }
       if (row == 0) {
@@ -875,15 +915,19 @@ void renderScreen() {
     }
 
     case SCR_TARGET_PICK: {
+      uint8_t total = countActivePeers() + 1;
+      if (targetCursor >= total) targetCursor = 0;
       display.setCursor(0, 14);
       display.print("SELECT TARGET:");
       display.setCursor(2, 26);
       if (targetCursor == 0) {
         display.print("> ALL NODES (BCAST)");
+        selectedDstId = 0xFFFF;
       } else {
         int found = 0;
+        uint32_t now = millis();
         for (int i = 0; i < MAX_NEIGHBORS; i++) {
-          if (!peers[i].active) continue;
+          if (!isPeerOnline(peers[i], now)) continue;
           found++;
           if (found == targetCursor) {
             display.printf("> PRIV -> %s (#%d)", peers[i].name, peers[i].id);
@@ -892,7 +936,6 @@ void renderScreen() {
           }
         }
       }
-      if (targetCursor == 0) selectedDstId = 0xFFFF;
       display.setCursor(0, 54);
       display.print("[NEXT]Cyc [SEL]Ok");
       break;
@@ -963,10 +1006,19 @@ void renderScreen() {
     }
 
     case SCR_RESCUE: {
+      uint8_t online = countActivePeers();
+      if (online == 0) {
+        rescuePeerIdx = 0;
+        display.setCursor(10, 32);
+        display.print("NO ACTIVE PEERS");
+        break;
+      }
+      if (rescuePeerIdx >= online) rescuePeerIdx = 0;
       int pIdx = -1;
       int seen = 0;
+      uint32_t now = millis();
       for (int i = 0; i < MAX_NEIGHBORS; i++) {
-        if (!peers[i].active) continue;
+        if (!isPeerOnline(peers[i], now)) continue;
         if (seen == rescuePeerIdx) { pIdx = i; break; }
         seen++;
       }
@@ -1219,8 +1271,7 @@ void onSelectShort() {
           // Commit text or save NodeID
           if (kbdEditNodeId) {
             if (strlen(kbdBuffer) > 0) {
-              memset(myNodeName, 0, sizeof(myNodeName));
-              strncpy(myNodeName, kbdBuffer, 6);
+              copyStr(myNodeName, kbdBuffer, 6);
               prefs.putString("nodeName", myNodeName);
               animDither();
             }
@@ -1252,19 +1303,22 @@ void onSelectShort() {
     case SCR_SETTINGS:
       if (settingsCursor == 0) {
         cfgSleepIdx = (cfgSleepIdx + 1) % 4;
+        prefs.putUChar("sleepIdx", cfgSleepIdx);
       } else if (settingsCursor == 1) {
         cfgTtl = (cfgTtl % 5) + 1;
+        prefs.putUChar("ttl", cfgTtl);
       } else if (settingsCursor == 2) {
         cfgLongRange = !cfgLongRange;
+        prefs.putBool("longRange", cfgLongRange);
         applyRadioProfile();
         animDither();
       } else if (settingsCursor == 3) {
         cfgBuzzer = !cfgBuzzer;
+        prefs.putBool("buzzer", cfgBuzzer);
       } else if (settingsCursor == 4) {
         kbdEditNodeId = true;
         kbdRow = 0; kbdCol = 0; kbdRowLocked = false;
-        strncpy(kbdBuffer, myNodeName, 6);
-        kbdBuffer[6] = '\0';
+        copyStr(kbdBuffer, myNodeName, 6);
         currentScreen = SCR_KEYBOARD;
       } else if (settingsCursor == 5) {
         setWifiPortal(!wifiApEnabled);
@@ -1289,8 +1343,7 @@ void onSelectLong() {
   if (currentScreen == SCR_KEYBOARD) {
     if (kbdEditNodeId) {
       if (strlen(kbdBuffer) > 0) {
-        memset(myNodeName, 0, sizeof(myNodeName));
-        strncpy(myNodeName, kbdBuffer, 6);
+        copyStr(myNodeName, kbdBuffer, 6);
         prefs.putString("nodeName", myNodeName);
         animDither();
       }
@@ -1422,6 +1475,7 @@ void serviceLightSleep() {
   esp_sleep_enable_timer_wakeup(300000000ULL); // 5-minute silent heartbeat wake
 
   esp_light_sleep_start();
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
@@ -1430,6 +1484,18 @@ void serviceLightSleep() {
   } else if (cause == ESP_SLEEP_WAKEUP_EXT0) {
     handleIncomingLoRa(true);
   } else {
+    // Sync button debouncers so the wake press itself doesn't trigger a phantom click on release
+    uint32_t wakeNow = millis();
+    BtnState* wakeBtns[3] = {&btnSos, &btnSelect, &btnNext};
+    for (int i = 0; i < 3; i++) {
+      BtnState* b = wakeBtns[i];
+      bool st = digitalRead(b->pin);
+      b->lastRaw = st;
+      b->stableState = st;
+      b->lastDebounceMs = wakeNow;
+      b->pressStartMs = wakeNow;
+      b->longHandled = (st == LOW);
+    }
     display.ssd1306_command(SSD1306_DISPLAYON);
     animGlitch();
     lastActivityMs = millis();
@@ -1451,12 +1517,19 @@ void setup() {
 
   ledcAttach(BUZZER_PIN, 2000, 8);
   analogReadResolution(12);
+  analogSetPinAttenuation(BAT_ADC_PIN, ADC_11db);
 
-  // Load persisted Node Callsign from NVS Flash
+  // Load persisted Node settings from NVS Flash
   prefs.begin("lastlink", false);
   snprintf(myNodeName, sizeof(myNodeName), "NODE%02d", MY_NODE_ID);
   String savedName = prefs.getString("nodeName", myNodeName);
   savedName.toCharArray(myNodeName, 7);
+  uint8_t ttl = prefs.getUChar("ttl", DEFAULT_TTL);
+  cfgTtl       = (ttl >= 1 && ttl <= 5) ? ttl : DEFAULT_TTL;
+  cfgLongRange = prefs.getBool("longRange", false);
+  cfgBuzzer    = prefs.getBool("buzzer", true);
+  uint8_t slp  = prefs.getUChar("sleepIdx", 1);
+  cfgSleepIdx  = (slp < 4) ? slp : 1;
 
   // Initialize I2C OLED
   Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN);
@@ -1473,7 +1546,6 @@ void setup() {
   LoRa.setPins(LORA_NSS_PIN, LORA_RST_PIN, LORA_DIO0_PIN);
   if (LoRa.begin(LORA_FREQ_HZ)) {
     applyRadioProfile();
-    LoRa.onReceive([](int) { loraIrqFlag = true; });
     attachInterrupt(digitalPinToInterrupt(LORA_DIO0_PIN), onLoraDio0, RISING);
   }
 

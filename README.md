@@ -17,6 +17,7 @@
 | :--- | :--- |
 | **[Interactive Digital Twin](https://sites.google.com/view/lastlinkdt/full-page-embed)** | Live web-based 433 MHz RF terrain & OLED firmware simulator |
 | [`firmware/LASTLINK.cpp`](./firmware/LASTLINK.cpp) | Unified C++ firmware (`Arduino-ESP32 Core 3.x`) shared across all handheld nodes |
+| [`platformio.ini`](./platformio.ini) | PlatformIO build & library dependency configuration (`pio run -t upload`) |
 | [`hardware/kicad/`](./hardware/kicad/) | KiCad 8 schematic, PCB (`LASTLINK'.kicad_pro` / `.kicad_pcb`), and `LASTLINK_Custom` libraries |
 | [`exports/lastlink_board.step`](./exports/lastlink_board.step) | 3D STEP assembly of Shield v5.0 for CAD collision checks & enclosure sync |
 | [`exports/gerbers/`](./exports/gerbers/) | 2-layer fabrication Gerbers and Excellon drill file (`LASTLINK'.drl`) |
@@ -50,10 +51,11 @@
 
 ## Build & Verification Quickstart
 
-1. **Firmware:** Open [`firmware/LASTLINK.cpp`](./firmware/LASTLINK.cpp) in Arduino IDE / PlatformIO (`Arduino-ESP32 Core 3.x`), set a unique `MY_NODE_ID` (`1..4`) per unit, and flash via the ESP32 USB port (`JP1` OPEN when USB is connected alongside a battery, or turn `SW4` OFF if `JP1` is shunted).
-2. **PCB Verification (`kicad-cli`):**
+1. **Firmware:** Build and flash via PlatformIO (`pio run -t upload`) or Arduino IDE (`Arduino-ESP32 Core 3.x`), setting a unique `MY_NODE_ID` (`1..4`) per unit (`JP1` OPEN when USB is connected alongside a battery, or turn `SW4` OFF if `JP1` is shunted).
+2. **PCB Verification & Fab (`kicad-cli`):**
    ```powershell
    kicad-cli sch erc --exit-code-violations "hardware/kicad/LASTLINK'.kicad_sch"
    kicad-cli pcb drc --schematic-parity --exit-code-violations "hardware/kicad/LASTLINK'.kicad_pcb"
    ```
+   *(Standard 2-layer fab files in `exports/gerbers/`: `F_Cu.gtl`, `B_Cu.gbl`, `F_Mask.gts`, `B_Mask.gbs`, `F_Silkscreen.gto`, `B_Silkscreen.gbo`, `F_Paste.gtp`, `B_Paste.gbp`, `Edge_Cuts.gm1`, and `LASTLINK'.drl`.)*
 3. **Enclosure:** Follow [`enclosure/README.md`](./enclosure/README.md) to print [`chassis_midframe.stl`](./enclosure/stl/chassis_midframe.stl) + `3×` [`button_keycap.stl`](./enclosure/stl/button_keycap.stl) and laser-cut [`front_acrylic_3mm.dxf`](./enclosure/laser/front_acrylic_3mm.dxf) & [`back_acrylic_3mm.dxf`](./enclosure/laser/back_acrylic_3mm.dxf).

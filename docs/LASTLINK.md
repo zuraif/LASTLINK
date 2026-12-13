@@ -52,14 +52,14 @@ Built around the **ESP32-WROOM-32** and **433 MHz Chirp Spread Spectrum (LoRa)**
 
 ## 2. Hardware Bill of Materials & Verified Pinout
 
-### Bill of Materials (Per Node)
-* **Microcontroller:** ESP32-WROOM-32 Development Board (30-pin or 38-pin)
-* **LoRa Transceiver:** HopeRF RFM96W or Semtech SX1278 (433 MHz SPI module)
-* **Display:** 0.96" SSD1306 Monochrome OLED (`128 × 64`, I2C)
-* **GNSS Module (Optional/Modular):** u-blox NEO-6M GPS with ceramic patch antenna
-* **User Inputs:** 3× Tactile Push-Buttons (`RED/SOS`, `SELECT`, `NEXT`)
-* **Audio/Visual Feedback:** 3-pin Passive Buzzer module + 5mm Status LED (`220 Ω` current-limiting resistor)
-* **Power & Telemetry:** 18650 Li-Ion Cell + TP4056/Boost + `100 kΩ / 100 kΩ` voltage divider + `100 µF–470 µF` electrolytic decoupling capacitor
+### Bill of Materials (Per Node — Shield v5.0)
+* **Microcontroller:** `ESP32-DevKitC-38P` (`22.86 mm` / `0.9 in` row pitch, mounted on female PinSockets)
+* **LoRa Transceiver:** `Ai-Thinker Ra-02` (`SX1278` `433 MHz` SPI module + IPEX-to-SMA coax pigtail)
+* **Display:** `0.96"` `SSD1306` Monochrome OLED (`128 × 64`, I2C)
+* **GNSS Module:** `GPS6MV2` (`u-blox NEO-6M`) + `25 × 25 mm` ceramic patch antenna (`ANT_GPS1`)
+* **User Inputs & Switch:** `3 ×` `6×6 mm` tactile push-buttons (`BTN_SOS`, `BTN_SELECT`, `BTN_NEXT`) + `SS-12D00G3` side power switch
+* **Audio/Visual Feedback:** Passive 12 mm piezo (`BZ1`) driven via `BC547` NPN (`R5` `1 kΩ` base, `R6` `1 kΩ` bleed) + `5 mm` Status LED (`220 Ω` series `R4`)
+* **Power & Telemetry:** `TP4056 USB-C` charger (`DW01A` isolated `/BATT_NEG`), keyed `JST-PH` LiPo input, `1N5819` back-feed Schottky + `JP1` field bypass jumper, `100 kΩ / 100 kΩ` battery ADC divider + `100 nF` (`C3`), and `220 µF` + `100 nF` (`C1`/`C2`) decoupling at `U2` (`3V3`)
 
 ### Verified Wi-Fi-Safe Pinout Table
 
@@ -78,7 +78,7 @@ Built around the **ESP32-WROOM-32** and **433 MHz Chirp Spread Spectrum (LoRa)**
 | **Tactile Buttons** *(Active LOW)* | `BTN_SOS` (Red) | `GPIO 32` | Wi-Fi safe (`INPUT_PULLUP`, ADC1 domain) |
 | | `BTN_SELECT` | `GPIO 4` | Wi-Fi safe (`INPUT_PULLUP`, pure digital) |
 | | `BTN_NEXT` | `GPIO 15` | Wi-Fi safe (`INPUT_PULLUP`; do not hold LOW during reset) |
-| **Audio & Visuals** | `BUZZER` (`I/O`) | `GPIO 13` | 3-pin passive buzzer (`VCC` $\rightarrow$ `3.3V`/`5V`), `ledcAttach()` PWM |
+| **Audio & Visuals** | `BUZZER` | `GPIO 13` | `BC547` NPN low-side piezo driver (`1 kΩ` base `R5`, `1 kΩ` bleed `R6`), `ledcAttach()` PWM |
 | | `STATUS_LED` | `GPIO 33` | Anode via `220 Ω` resistor to `GPIO 33`, cathode to `GND` |
 | **Battery Sense** | `BAT_ADC` | `GPIO 34` | Midpoint of `100 kΩ + 100 kΩ` divider (`0–4.2V` $\rightarrow$ `0–2.1V`) |
 | **GNSS Receiver** *(NEO-6M, Auto-Detect)* | `TX` $\rightarrow$ `RX2` | `GPIO 26` *(or `16`)* | `9600 baud` NMEA stream (`UART2` RX) |
@@ -129,12 +129,11 @@ Total Frame Size: 44 Bytes
 ## 5. Mesh Routing, Reliability & Power Management
 
 ### Controlled Flooding & Collision Avoidance
-1. **32-Entry Ring-Buffer Deduplication (`dupCache`):** Every node caches `(srcId, msgId)` pairs. Duplicate frames are immediately dropped to prevent broadcast storms.
-2. **Randomized CSMA-Style Relay Jitter:** When a node receives a packet with `ttl > 0` not exclusively addressed to itself, it schedules retransmission after a randomized `60–220 ms` backoff (`relayTime`).
-3. **Overhear Suppression:** If the node overhears another neighbor already relaying the same `(srcId, msgId)` during its backoff window, it cancels its pending relay (`relayPending = false`), conserving airtime and battery.
-4. **3-Stage Delivery Pipeline (`SCR_TX_STATUS`):** Outgoing messages track real-time progression across `[SENT]` $\rightarrow$ `[RELAY]` (triggered when the sender overhears a neighbor rebroadcast its packet) $\rightarrow$ `[ACK]` (triggered upon receiving `PKT_ACK` from the destination), with up to 3 automatic retries at `3000 ms` intervals.
+1. **32-Entry Ring-Buffer Deduplication (`dupCache`):** Every node caches `(srcId, msgId, type)` tuples. Duplicate frames are immediately dropped to prevent broadcast storms.
+2. **Randomized CSMA-Style Relay Jitter:** When a node receives a packet with `ttl > 1` not exclusively addressed to itself, it forwards the decremented packet after a randomized `60–240 ms` backoff.
+3. **3-Stage Delivery Pipeline (`SCR_TX_STATUS`):** Outgoing messages track progression across `[SENT]` $\rightarrow$ `[RELAY]` (triggered when the sender overhears a neighbor rebroadcast its `msgId`) $\rightarrow$ `[ACK]` (triggered upon receiving `PKT_ACK` from the destination), with up to 3 automatic retries at `2500 ms` intervals.
 
-### Smart Light Sleep & Silent Wakeup (`enterSmartLightSleep()`)
+### Smart Light Sleep & Silent Wakeup (`serviceLightSleep()`)
 * After user-configurable inactivity (`15s`, `30s`, `60s`, or `Never`), the node plays its CRT power-down animation, turns off the OLED (`SSD1306_DISPLAYOFF`), leaves the LoRa transceiver in continuous `LoRa.receive()` mode (~11 mA), and puts the ESP32 into `esp_light_sleep_start()` (~0.8 mA CPU draw).
 * **Hardware Wake Sources:**
   * Pressing any button (`GPIO 32`, `4`, `15` LOW) wakes the UI immediately.
@@ -156,7 +155,7 @@ Total Frame Size: 44 Bytes
 ### OLED Display Architecture (`128 × 64`)
 * **Persistent Top Bar:** Displays 6-character custom `myNodeName` (flashes `>>RELAY:<Name>` for `2.5 s` when forwarding traffic), mesh status badge (`[NM|2NG]` indicating `NM/LR` mode, active neighbor count, and `G` for GPS lock or `W` for Wi-Fi AP active), and battery percentage + icon.
 * **6 Event-Driven Vector Mascot Animations:** `animGlitch` (Boot/Wake), `animSlide` (Menu navigation), `animToss` (Packet TX), `animSpinZoom` (ACK confirmed), `animDither` (SF toggle / Node ID save), and `animSleep` (Wink + eye droop + CRT collapse).
-* **12 Screen States:**
+* **13 Screen States (`SCR_HOME` .. `SCR_INCOMING_ALERT`):**
   1. `SCR_HOME`: 2×2 Quadrant Grid (`MESH NET`, `MESSAGES`, `RESCUE`, `SETTINGS`).
   2. `SCR_MESH`: Broadcasts `PKT_ROLLCALL` on entry; lists active neighbors (`Name | RSSI | GPS/--- | Age`).
   3. `SCR_MSG_MENU`: `1. Write Msg (Keybd)`, `2. Quick Presets`, `3. Inbox & Triage`, `4. < Back Home`.
@@ -192,7 +191,7 @@ During hardware integration and field testing on the ESP32-WROOM-32, three criti
 
 1. **ESP32 ADC2 vs. Wi-Fi Contention & 3.3V Brownout Suppression:**
    * *Symptom:* Activating `WiFi.softAP()` caused buttons wired to `GPIO 25/26/27` (ADC2) to lock up or phantom-scroll through Settings due to Wi-Fi driver ADC2 ownership and 200 mA RF startup ripples.
-   * *Resolution:* Migrated all tactile buttons to Wi-Fi-safe pins (`GPIO 32`, `GPIO 4`, `GPIO 15`), throttled SoftAP transmit power to `WIFI_POWER_11dBm`, implemented a 35 ms noise-immune debounce guard with post-AP state flushing, and added bulk decoupling capacitance (`100–470 µF`) across `3.3V` and `GND`.
+   * *Resolution:* Migrated all tactile buttons to Wi-Fi-safe pins (`GPIO 32`, `GPIO 4`, `GPIO 15`), throttled SoftAP transmit power to `WIFI_POWER_11dBm`, implemented a 35 ms noise-immune debounce guard with post-sleep state sync, and placed `220 µF + 100 nF` decoupling (`C1`/`C2`) adjacent to `U2`.
 2. **ESP32 Core 3.x Hardware PWM Audio Stability:**
    * *Symptom:* Dynamic `tone()`/`noTone()` calls repeatedly allocated and detached LEDC timers during rapid UI clicks, introducing interrupt jitter alongside VSPI LoRa transactions.
    * *Resolution:* Pre-bound a dedicated hardware PWM channel once in `setup()` via `ledcAttach(BUZZER_PIN, 2000, 8)` and drove non-blocking frequency transitions via `ledcWriteTone()`.
@@ -211,10 +210,11 @@ During hardware integration and field testing on the ESP32-WROOM-32, three criti
 * Built-in ESP32 Core libraries (`Wire`, `SPI`, `WiFi`, `WebServer`, `Preferences`, `esp_sleep`)
 
 ### Flashing Procedure
-1. Open the unified firmware sketch in Arduino IDE (`ESP32 Dev Module`, `115200` baud).
-2. Set `#define MY_NODE_ID` to a unique integer (`1`, `2`, `3`, or `4`) for each unit before uploading.
-3. Ensure the **17.3 cm antenna** is soldered to `ANT` **before** powering on the board to prevent RF power amplifier damage.
-4. *(Optional)* Customize each unit's 6-character callsign directly on the device via `Settings -> 5. NodeID` (saved permanently to NVS Flash).
+1. **PlatformIO (Recommended):** Run `pio run -t upload` from the repository root using [`platformio.ini`](../platformio.ini).
+2. **Arduino IDE:** Create/open a sketch using [`firmware/LASTLINK.cpp`](../firmware/LASTLINK.cpp) (`ESP32 Dev Module`, Arduino-ESP32 Core 3.x, `115200` baud) with the four libraries above installed.
+3. Set `#define MY_NODE_ID` to a unique integer (`1..4`) per unit before flashing.
+4. Ensure the 433 MHz antenna / SMA load is connected **before** transmitting (`+20 dBm`) to prevent PA damage.
+5. *(Optional)* Customize `NodeID`, `Sleep`, `TTL`, `Range`, and `Buzzer` directly on-device via `Settings` (all settings persist across reboots in NVS Flash).
 
 ### Quick Field Verification Checklist
 * **Mesh Discovery:** Open `MESH NET` on Node 1 $\rightarrow$ sends `PKT_ROLLCALL` $\rightarrow$ Node 2 replies silently and appears with live RSSI (`dBm`).
