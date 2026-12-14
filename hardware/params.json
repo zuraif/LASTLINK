@@ -157,7 +157,9 @@
         ],
         "diameter_mm": 5.0,
         "step_above_fcu_mm": 11.65,
-        "note_from_readme": "Solder flush (<=10.0 mm) to clear Front Acrylic"
+        "note_from_readme": "Solder flush (<=10.0 mm) to clear Front Acrylic",
+        "assembly_max_height_above_fcu_mm": 9.5,
+        "note": "Solder flush (<= 9.50 mm above F.Cu) to clear 10.00 mm front UI cavity (Z=3.00..13.00)"
       },
       "J3_oled": {
         "center_bl_mm": [
@@ -380,60 +382,15 @@
         3.0,
         13.0
       ],
-      "wall_fusion_CONFLICT": {
-        "chassis_midframe_stl_HEAD": "Connected to adjacent X & Y walls via solid corner webs (tangent boxes bridging R4.70 pillar to inner cavity corners, volume 33.36 cm3)",
-        "build_lastlink_enclosure_slim_py": "Isolated circular cylinders (0.75 mm gap to inner cavity walls, volume 32.44 cm3)",
+      "wall_fusion": {
+        "enabled": true,
+        "type": "tangent_corner_webs",
+        "note": "Solid corner webs bridge R4.70 mm pillars flush to adjacent X & Y inner cavity walls (zero air gap)",
         "_source": [
           "enclosure/stl/chassis_midframe.stl",
-          "enclosure/build_lastlink_enclosure_slim.py#L68-L74"
+          "confirmed_design_decision"
         ]
       }
-    },
-    "outer_chamfer_CONFLICT": {
-      "docs_and_py": 0.8,
-      "chassis_midframe_stl_HEAD": 0.0,
-      "_source": [
-        "docs/MECHANICAL_SPEC.md#L138",
-        "enclosure/build_lastlink_enclosure_slim.py#L52",
-        "enclosure/stl/chassis_midframe.stl"
-      ]
-    },
-    "front_pry_notches_CONFLICT": {
-      "y_range_mm": [
-        36.0,
-        44.0
-      ],
-      "z_range_mm": [
-        0.0,
-        2.2
-      ],
-      "chassis_midframe_stl_HEAD_x_ranges_mm": {
-        "left": [
-          -2.25,
-          -1.05
-        ],
-        "right": [
-          66.05,
-          67.25
-        ],
-        "note": "1.20 mm inner bezel pocket relief leaving 1.00 mm outer rim"
-      },
-      "build_lastlink_enclosure_slim_py_x_ranges_mm": {
-        "left": [
-          -3.35,
-          -0.35
-        ],
-        "right": [
-          65.35,
-          68.35
-        ],
-        "note": "Through-bezel cut across entire 2.20 mm bezel rim"
-      },
-      "_source": [
-        "enclosure/stl/chassis_midframe.stl",
-        "enclosure/build_lastlink_enclosure_slim.py#L64-L66",
-        "docs/MECHANICAL_SPEC.md#L145"
-      ]
     },
     "ports": {
       "bottom_usb_c_U3": {
@@ -476,24 +433,16 @@
           "enclosure/stl/chassis_midframe.stl"
         ]
       },
-      "left_sw4_switch_CONFLICT": {
+      "left_sw4_switch": {
         "center_yz_mm": [
           62.0,
           17.25
         ],
-        "inner_slot": {
-          "width_y_mm": 9.0,
-          "height_z_mm": 4.9,
-          "corner_radius_mm": 1.2,
-          "x_range_mm": [
-            -1.45,
-            -0.45
-          ]
-        },
-        "outer_scoop_chassis_stl_HEAD": {
-          "type": "stepped_rounded_slot_clipped_at_Z13",
+        "outer_thumb_scoop": {
+          "type": "stepped_rounded_slot",
           "width_y_mm": 15.0,
           "height_z_nominal_mm": 9.5,
+          "z_clipped_min_mm": 13.0,
           "z_actual_range_mm": [
             13.0,
             22.0
@@ -505,37 +454,66 @@
             -1.45
           ]
         },
-        "outer_scoop_slim_py": {
-          "type": "lofted_rect",
-          "outer_rect_yz_mm": [
-            16.0,
-            10.0
+        "inner_actuator_slot": {
+          "type": "through_rounded_slot",
+          "width_y_mm": 9.0,
+          "height_z_mm": 4.9,
+          "corner_radius_mm": 1.2,
+          "depth_mm": 1.0,
+          "x_range_mm": [
+            -1.45,
+            -0.45
           ],
-          "inner_rect_yz_mm": [
-            9.6,
-            5.4
-          ],
-          "depth_mm": 2.0
-        },
-        "outer_scoop_enclosure_spec_json": {
-          "size_yz_mm": [
-            15.0,
-            9.5
-          ],
-          "depth_mm": 1.8
+          "z_range_mm": [
+            14.8,
+            19.7
+          ]
         },
         "_source": [
           "enclosure/stl/chassis_midframe.stl",
-          "enclosure/build_lastlink_enclosure_slim.py#L105-L116",
-          "enclosure/enclosure_spec.json#ports.left_power_switch_SW4"
+          "enclosure/enclosure_spec.json#ports.left_power_switch_SW4",
+          "confirmed_design_decision"
         ]
       }
     },
-    "material_from_repo": "PETG / PLA+",
     "_source_material": [
       "enclosure/README.md",
       "docs/MECHANICAL_SPEC.md#L162"
-    ]
+    ],
+    "outer_chamfer_mm": {
+      "front_z0": 0.8,
+      "back_z31_6": 0.8,
+      "_source": [
+        "docs/MECHANICAL_SPEC.md#L138",
+        "enclosure/build_lastlink_enclosure_slim.py#L52",
+        "confirmed_design_decision"
+      ]
+    },
+    "front_pry_notches": {
+      "y_range_mm": [
+        36.0,
+        44.0
+      ],
+      "z_range_mm": [
+        0.0,
+        2.2
+      ],
+      "left_x_range_mm": [
+        -2.25,
+        -1.05
+      ],
+      "right_x_range_mm": [
+        66.05,
+        67.25
+      ],
+      "outer_bezel_rim_preserved_mm": 1.0,
+      "_source": [
+        "enclosure/stl/chassis_midframe.stl",
+        "docs/MECHANICAL_SPEC.md#L145",
+        "confirmed_design_decision"
+      ]
+    },
+    "material": "PETG / PLA+"
   },
   "acrylic_plates": {
     "nominal_width_mm": 66.7,
@@ -639,13 +617,13 @@
     ],
     "underside_recess_depth_mm": 0.3,
     "documented_protrusion_above_z0_mm": 0.8,
-    "material_from_repo": "PETG / PLA+",
     "_source": [
       "enclosure/stl/button_keycap.stl",
       "enclosure/build_lastlink_enclosure_slim.py#L149-L162",
       "enclosure/README.md#L10",
       "docs/MECHANICAL_SPEC.md#L162"
-    ]
+    ],
+    "material": "PETG / PLA+"
   },
   "fasteners_and_hardware": {
     "bom_items": [
@@ -673,49 +651,72 @@
         "item": "N52 Neodymium Disc Magnets (Dia 6.00 x 2.00 mm)",
         "qty": 4,
         "notes": "CA-glued onto inner ENGRAVE_ALIGN circles of Front Acrylic"
+      },
+      {
+        "item": "433 MHz IPEX-to-SMA Female Bulkhead Pigtail (1/4-36 UNS)",
+        "qty": 1,
+        "notes": "Mounted in top wall Y=118.45..121.25 at X=18.00, Z=22.50"
       }
     ],
-    "lipo_battery_CONFLICT": {
-      "model": "103450",
-      "docs_mechanical_spec_mm": [
-        34.0,
-        50.0,
-        10.0
-      ],
-      "stackup_png_thickness_mm": 10.5,
-      "_source": [
-        "docs/MECHANICAL_SPEC.md#L48",
-        "enclosure/lastlink_enclosure_slim_stackup.png"
-      ]
-    },
     "_source": [
       "enclosure/enclosure_spec.json#bom",
       "enclosure/README.md#L21-L25",
       "docs/MECHANICAL_SPEC.md#L146-L149,164"
-    ]
+    ],
+    "lipo_battery": {
+      "model": "103450",
+      "width_mm": 34.0,
+      "length_mm": 50.0,
+      "nominal_thickness_mm": 10.0,
+      "max_swelled_thickness_mm": 10.5,
+      "rear_air_gap_mm": 3.5,
+      "placement": "Taped to B.Cu parallel to rear socketed modules inside 14.00 mm rear cavity (Z=14.60..28.60)",
+      "_source": [
+        "docs/MECHANICAL_SPEC.md#L48",
+        "enclosure/lastlink_enclosure_slim_stackup.png",
+        "confirmed_design_decision"
+      ]
+    },
+    "sma_bulkhead": {
+      "item": "433 MHz IPEX-to-SMA Female Bulkhead Pigtail (1/4-36 UNS)",
+      "qty": 1,
+      "chassis_bore_dia_mm": 6.5,
+      "thread_spec": "1/4-36 UNS-2A",
+      "hex_flats_mm": 8.0,
+      "flange_thickness_mm": 1.8,
+      "external_barrel_length_mm": 10.5,
+      "internal_barrel_length_mm": 5.5,
+      "_source": [
+        "enclosure/enclosure_spec.json#ports.top_lora_sma",
+        "docs/HARDWARE_DESIGN.md#L56",
+        "confirmed_standard_sma_bulkhead"
+      ]
+    }
   },
   "tolerances_and_design_rules": {
+    "general_standard": "ISO 2768-m",
+    "z_total_tol_mm": "\u00b10.20",
+    "inner_cavity_tol_mm": "+0.20 / -0.05",
+    "magnet_counterbore_tol_mm": "+0.15 / -0.05",
+    "m25_bore_tol_mm": "\u00b10.10",
+    "sma_bore_tol_mm": "+0.15 / -0.05",
     "min_wall_thickness_mm": 2.0,
     "min_pcb_edge_clearance_mm": 0.4,
     "laser_acrylic_kerf_total_mm": 0.15,
     "laser_acrylic_kerf_radial_mm": 0.075,
     "_source": [
       "GEMINI.md#L5",
-      "docs/MECHANICAL_SPEC.md#L42-L47"
+      "docs/MECHANICAL_SPEC.md#L42-L47",
+      "confirmed_design_decision"
     ]
   },
-  "_audit_conflicts_and_missing": {
-    "repo_conflicts": [
-      "1. Corner pillar wall fusion: chassis_midframe.stl (HEAD 2d4b621, 33.36 cm3, non-manifold 2256 edges) has corner webs fusing H1-H4 pillars to walls; build_lastlink_enclosure_slim.py (9f9bbd5, 32.44 cm3) has detached pillars with 0.75 mm gap.",
-      "2. Outer 0.80 mm perimeter chamfer: docs/MECHANICAL_SPEC.md & build_lastlink_enclosure_slim.py specify 0.80 mm chamfer on Z=0 and Z=31.60; chassis_midframe.stl (HEAD & 9f9bbd5) has unchamfered 90-deg edges.",
-      "3. Front pry notches: chassis_midframe.stl (HEAD & 9f9bbd5) has 1.20 mm inner bezel pocket notches (X=-2.25..-1.05 & 66.05..67.25); build_lastlink_enclosure_slim.py cuts full-width notches (X=-3.35..-0.35 & 65.35..68.35).",
-      "4. SW4 left-wall thumb scoop: chassis_midframe.stl (HEAD) uses a stepped rounded slot (15.0x9.5 mm, R2.5, depth 1.8 mm, clipped at Z=13.00); build_lastlink_enclosure_slim.py uses a lofted rectangular pocket (16.0x10.0 to 9.6x5.4 mm, depth 2.0 mm); enclosure_spec.json lists [15.0, 9.5, 1.8].",
-      "5. 103450 LiPo thickness: docs/MECHANICAL_SPEC.md lists 10.0 mm; lastlink_enclosure_slim_stackup.png labels 10.5 mm.",
-      "6. D1 5mm LED height in exports/lastlink_board.step is 11.65 mm above F.Cu (exceeds 10.00 mm front UI cavity unless mounted flush as noted in enclosure/README.md)."
-    ],
-    "missing_from_repo": [
-      "1. General manufacturing tolerance standard (e.g., ISO 2768-m) and specific feature tolerances (Z total, inner cavity, magnet counterbore, M2.5 bore, SMA bore).",
-      "2. Physical dimensions of the 433 MHz SMA bulkhead connector (thread, hex flange, nut, length) beyond the 6.50 mm chassis mounting bore."
-    ]
+  "_confirmed_decisions": {
+    "baseline": "Existing repository Slim 31.60 mm specification (PETG/PLA+ chassis, 66.70x119.70 mm acrylic, 5.15 mm button holes, 4.85/7.80 mm keycaps, M2.5x12 + 14 mm standoffs + M2.5x6)",
+    "corner_pillars": "Solidly fused to adjacent X/Y walls via tangent corner webs",
+    "outer_chamfer": "0.80 mm perimeter chamfer on front (Z=0.00) and back (Z=31.60)",
+    "pry_notches": "1.20 mm inner bezel pocket relief leaving 1.00 mm outer rim intact",
+    "sw4_cutout": "Stepped orthogonal rounded slot (15.0x9.5 mm R2.5 x 1.8 mm deep, clipped at Z=13.00) + 9.0x4.9 mm R1.2 inner slot",
+    "tolerances": "ISO 2768-m general + Z \u00b10.20 mm, magnet counterbore +0.15/-0.05 mm, M2.5 bore \u00b10.10 mm",
+    "internal_components": "D1 LED soldered flush <=9.5 mm; 103450 LiPo at 10.5 mm swelled max (3.5 mm clearance); standard 1/4-36 UNS brass SMA bulkhead"
   }
 }

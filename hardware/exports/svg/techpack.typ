@@ -1,0 +1,6 @@
+#set page(width: 420mm, height: 297mm, margin: 0mm)
+#image("sheet1_assembly.svg", width: 420mm, height: 297mm)
+#pagebreak()
+#image("sheet2_sections.svg", width: 420mm, height: 297mm)
+#pagebreak()
+#image("sheet3_exploded_bom.svg", width: 420mm, height: 297mm)
