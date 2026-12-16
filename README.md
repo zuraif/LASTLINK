@@ -21,7 +21,7 @@
 | [`hardware/kicad/`](./hardware/kicad/) | KiCad 8 schematic, PCB (`LASTLINK'.kicad_pro` / `.kicad_pcb`), and `LASTLINK_Custom` libraries |
 | [`exports/lastlink_board.step`](./exports/lastlink_board.step) | 3D STEP assembly of Shield v5.0 for CAD collision checks & enclosure sync |
 | [`exports/gerbers/`](./exports/gerbers/) | 2-layer fabrication Gerbers and Excellon drill file (`LASTLINK'.drl`) |
-| [`enclosure/`](./enclosure/) | Slim `31.60 mm` dual-clear magnetic enclosure STLs, laser DXFs, CadQuery script & stackup |
+| [`hardware/`](./hardware/) | Slim `31.60 mm` enclosure CAD (`params.json`, `.step`/`.stl`, laser `.dxf`, `LASTLINK_TechPack.pdf`) & KiCad 8 files |
 | [`docs/LASTLINK.md`](./docs/LASTLINK.md) | System Architecture, 44-byte Binary Protocol, Mesh Routing & UI Spec (SSOT v3.0) |
 | [`docs/HARDWARE_DESIGN.md`](./docs/HARDWARE_DESIGN.md) | Shield v5.0 (`65 × 118 mm`) PCB floorplan, custom footprints, netlist & RF keep-out spec |
 | [`docs/MECHANICAL_SPEC.md`](./docs/MECHANICAL_SPEC.md) | Coordinates (`Board BL`, KiCad `.pos`), STEP bounds & Slim `31.60 mm` enclosure stackup |
@@ -58,4 +58,4 @@
    kicad-cli pcb drc --schematic-parity --exit-code-violations "hardware/kicad/LASTLINK'.kicad_pcb"
    ```
    *(Standard 2-layer fab files in `exports/gerbers/`: `F_Cu.gtl`, `B_Cu.gbl`, `F_Mask.gts`, `B_Mask.gbs`, `F_Silkscreen.gto`, `B_Silkscreen.gbo`, `F_Paste.gtp`, `B_Paste.gbp`, `Edge_Cuts.gm1`, and `LASTLINK'.drl`.)*
-3. **Enclosure:** Follow [`enclosure/README.md`](./enclosure/README.md) to print [`chassis_midframe.stl`](./enclosure/stl/chassis_midframe.stl) + `3×` [`button_keycap.stl`](./enclosure/stl/button_keycap.stl) and laser-cut [`front_acrylic_3mm.dxf`](./enclosure/laser/front_acrylic_3mm.dxf) & [`back_acrylic_3mm.dxf`](./enclosure/laser/back_acrylic_3mm.dxf).
+3. **Enclosure:** Follow [`hardware/README.md`](./hardware/README.md) to print [`chassis_midframe.stl`](./hardware/exports/stl/chassis_midframe.stl) + `3×` [`button_keycap.stl`](./hardware/exports/stl/button_keycap.stl), laser-cut [`front_acrylic_3mm.dxf`](./hardware/exports/dxf/front_acrylic_3mm.dxf) & [`back_acrylic_3mm.dxf`](./hardware/exports/dxf/back_acrylic_3mm.dxf), or inspect [`LASTLINK_TechPack.pdf`](./hardware/exports/LASTLINK_TechPack.pdf).
