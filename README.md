@@ -9,6 +9,12 @@
 > **[Launch Interactive Browser Digital Twin](https://sites.google.com/view/lastlinkdt/full-page-embed)**  
 > *Simulate 433 MHz obstacle attenuation, multi-hop `[SENT] → [RELAY] → [ACK]` routing, the 13-state OLED handset UI, and the `192.168.4.1` Wi-Fi triage portal directly in your browser.*
 
+## Hardware Showcase (Shield v5.0 & Slim 31.6 mm Enclosure)
+
+| Assembled Node (Dual-Clear Enclosure) | Front PCB (`F.Cu` UI & GPS Patch) | Rear PCB (`B.Cu` RF, MCU & Power) |
+| :---: | :---: | :---: |
+| ![Assembled LASTLINK v5.0](./docs/images/lastlink_enclosure_assembled.png) | ![Front PCB](./docs/images/lastlink_pcb_front.png) | ![Rear PCB](./docs/images/lastlink_pcb_rear.png) |
+
 ---
 
 ## Repository Structure
